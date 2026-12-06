@@ -4,21 +4,31 @@ on:
   push:
     branches: [master]
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Compile and minify CSS
-        run: npx sass style.scss:style.css --style=compressed --no-source-map
+        run: npx --yes sass style.scss:style.css --style=compressed --no-source-map
 
-      - name: Deploy via SFTP
-        uses: wlixcc/SFTP-Deploy-Action@v1.2.4
-        with:
-          server: ssh.nyc1.nearlyfreespeech.net
-          username: ${{ secrets.NFSN_USER }}
-          password: ${{ secrets.NFSN_PASSWORD }}
-          local_path: './*'
-          remote_path: '/home/public/wp-content/themes/hypatia/'
-          sftpArgs: '-o StrictHostKeyChecking=no'
+      - name: Set up SSH
+        env:
+          NFSN_SSH_KEY: ${{ secrets.NFSN_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$NFSN_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # NFSN's published host key; the deploy fails if the server presents any other key.
+          echo 'ssh.nyc1.nearlyfreespeech.net ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPqSgdzK5UMbCfne3AaJ6ltJnkD5CutUrAKvtvxp3GRD' > ~/.ssh/known_hosts
+
+      - name: Deploy via rsync
+        # No --delete: the server holds files that are not in git (e.g. fonts/).
+        run: |
+          rsync -rlvz --exclude='.*' --exclude='node_modules' \
+            -e 'ssh -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes' \
+            ./ samryan_samryan@ssh.nyc1.nearlyfreespeech.net:/home/public/wp-content/themes/hypatia/
