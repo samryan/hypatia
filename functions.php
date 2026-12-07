@@ -83,7 +83,7 @@ add_action( 'after_setup_theme', 'hypatia_setup' );
  * Google Fonts URL (used for async load).
  */
 function hypatia_fonts_url() {
-	return 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap';
+	return 'https://fonts.googleapis.com/css2?family=Faculty+Glyphic&family=Inter:wght@400;500;600;700&display=swap';
 }
 
 /**
@@ -99,15 +99,8 @@ function hypatia_scripts() {
 		return $urls;
 	}, 10, 2 );
 
-	// Main stylesheet (no font dependency; fonts load async below)
+	// Main stylesheet (no font dependency; fonts load async via hypatia_async_fonts)
 	wp_enqueue_style( 'hypatia-style', get_stylesheet_uri(), array(), filemtime( get_stylesheet_directory() . '/style.css' ) );
-
-	// Load Google Fonts asynchronously so they don't block render (saves ~550ms in Lighthouse)
-	add_action( 'wp_head', function() {
-		$url = esc_url( hypatia_fonts_url() );
-		echo '<link rel="preload" href="' . $url . '" as="style" onload="this.onload=null;this.rel=\'stylesheet\'">';
-		echo '<noscript><link rel="stylesheet" href="' . $url . '"></noscript>';
-	}, 1 );
 
 	$theme_js = get_theme_file_path( 'js/theme.js' );
 	if ( file_exists( $theme_js ) ) {
@@ -121,6 +114,18 @@ function hypatia_scripts() {
 	}
 }
 add_action( 'wp_enqueue_scripts', 'hypatia_scripts' );
+
+/**
+ * Load Google Fonts asynchronously so they don't block render.
+ * Registered at the top level: adding a wp_head priority-1 callback from inside
+ * wp_enqueue_scripts (which itself runs at wp_head priority 1) never fires.
+ */
+function hypatia_async_fonts() {
+	$url = esc_url( hypatia_fonts_url() );
+	echo '<link rel="preload" href="' . $url . '" as="style" onload="this.onload=null;this.rel=\'stylesheet\'">' . "\n";
+	echo '<noscript><link rel="stylesheet" href="' . $url . '"></noscript>' . "\n";
+}
+add_action( 'wp_head', 'hypatia_async_fonts', 2 );
 
 /**
  * Stop printing non-useful wordpress stuff in the <head> tag.

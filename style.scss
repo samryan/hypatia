@@ -58,11 +58,10 @@ $color__border-abbr: #666;
 /* Type */
 
 $font__sans: "Inter", "system-ui", Arial, sans-serif;
-$font__serif: "Libre Baskerville", "Palatino", "Palatino Linotype", Georgia, serif;
 $font__mono: Consolas, "Andale Mono", "Monaco", monospace;
 $font__main: $font__sans;
 $font__logo: $font__sans;
-$font__headings: $font__sans;
+$font__headings: "Faculty Glyphic", $font__sans;
 $font__menu: $font__sans;
 $font__footer: $font__sans;
 $font__code: $font__mono;
@@ -935,12 +934,12 @@ div.container {
     align-self: center;
 
     h1.entry-title {
-      font-size: 1.4rem;
+      font-size: 1.68rem;
       font-weight: 500;
       line-height: 1.3;
       margin: 0 0 0.5rem;
       .subtitle {
-        font-size: 1.1rem;
+        font-size: 1.32rem;
         font-style: normal;
         color: lighten($color__text-main, 10%);
         display: block;
@@ -984,7 +983,7 @@ div.container {
 .book-navigation {
   margin-top: 4rem;
   h2 {
-    font-size: 1rem;
+    font-size: 1.2rem;
     color: $color__text-main;
     margin: 0 0 1rem;
   }
@@ -1067,7 +1066,7 @@ div.container {
     padding-inline-start: 3rem;
     position: relative;
     .quote-mark {
-      font-family: $font__serif;
+      font-family: $font__headings;
       font-size: 3rem;
       color: lighten($color__text-main, 30%);
       text-decoration: none;
@@ -1478,18 +1477,19 @@ h6 {
   display: block;
   clear: both;
   font-family: $font__headings;
+  font-synthesis: none; /* Faculty Glyphic has only a 400 weight; avoid faux bold */
   line-height: $font__line-height-heading;
 }
 
 h2, h3, h4, h5, h6 {
-  font-size: 100%;
+  font-size: 120%;
   font-weight: bold;
   margin-block-end: 1rem;
 }
 
 h1 {
   font-weight: bold;
-  font-size: 140%;
+  font-size: 168%;
 }
 
 p {
@@ -1700,7 +1700,7 @@ html {
 
 .home-project-info {
   h3 {
-    font-size: 1rem;
+    font-size: 1.2rem;
     font-weight: 600;
     margin: 0 0 0.5rem;
   }
