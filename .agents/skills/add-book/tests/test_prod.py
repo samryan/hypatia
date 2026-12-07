@@ -26,6 +26,8 @@ class Fake:
             r.stdout = "123\n"
         elif "media import" in cmd:
             r.stdout = "456\n"
+        elif "config get" in cmd:
+            r.stdout = "tok123\n"
         elif "--field=url" in cmd:
             r.stdout = "https://www.samryan.net/book/automatic-noodle/\n"
         elif "post list" in cmd:
@@ -125,13 +127,38 @@ class TestProd(unittest.TestCase):
     def test_publish_is_last_step(self):
         f = Fake()
         with tempfile.TemporaryDirectory() as d:
-            r = prod.create_draft(BOOK, image(d), runner=f, publish=True)
+            r = prod.create_draft(BOOK, image(d), runner=f, publish=True, fetch=lambda u: "Done")
         cmds = [c[2:] for c in f.remote_cmds() if c[:1] == ["wp"]]
         self.assertIn("--post_status=draft", cmds[0])  # built as a draft first
         i = cmds.index(["post", "update", "123", "--post_status=publish"])
         self.assertTrue(any(c[:2] == ["media", "import"] for c in cmds[:i]))
         self.assertEqual(r["status"], "publish")
         self.assertEqual(r["url"], "https://www.samryan.net/book/automatic-noodle/")
+
+    def test_publish_clears_page_cache(self):
+        urls = []
+        r = prod.create_draft(BOOK, None, runner=Fake(), publish=True,
+                              fetch=lambda u: urls.append(u) or "Done")
+        self.assertEqual(urls, ["https://www.samryan.net/?action=wpfastestcache&type=clearcache&token=tok123"])
+        self.assertIs(r["cache_cleared"], True)
+
+    def test_cache_clear_failure_still_published(self):
+        def boom(u):
+            raise OSError("down")
+        r = prod.create_draft(BOOK, None, runner=Fake(), publish=True, fetch=boom)
+        self.assertEqual(r["status"], "publish")
+        self.assertIs(r["cache_cleared"], False)
+        r = prod.create_draft(BOOK, None, runner=Fake(), publish=True, fetch=lambda u: "Wrong token")
+        self.assertIs(r["cache_cleared"], False)
+
+    def test_cache_clear_without_token_is_false(self):
+        self.assertIs(prod.clear_cache(runner=Fake(fail_on="config get"), fetch=lambda u: "Done"), False)
+
+    def test_draft_does_not_clear_cache(self):
+        urls = []
+        r = prod.create_draft(BOOK, None, runner=Fake(), fetch=lambda u: urls.append(u) or "Done")
+        self.assertEqual(urls, [])
+        self.assertNotIn("cache_cleared", r)
 
     def test_draft_result_has_status(self):
         self.assertEqual(prod.create_draft(BOOK, None, runner=Fake())["status"], "draft")
@@ -144,7 +171,8 @@ class TestProd(unittest.TestCase):
 
     def test_dry_run_shows_publish(self):
         cmds = prod.create_draft(BOOK, None, runner=Fake(), dry_run=True, publish=True)
-        self.assertIn("post_status=publish", cmds[-1])
+        self.assertIn("post_status=publish", cmds[-2])
+        self.assertIn("wpfastestcache", cmds[-1])
 
     def test_cli_publish_from_choice_or_flag(self):
         seen = []

@@ -15,6 +15,7 @@ import re
 import shlex
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 from typing import Callable, List, Optional
 
@@ -24,6 +25,26 @@ HOST = "nfsn"
 WP = ["wp", "--path=/home/public"]
 STAGE = "/home/private"
 EDIT_URL = "https://www.samryan.net/wp-admin/post.php?post=%d&action=edit"
+# WP Fastest Cache's files belong to the web server's user, so `wp fastest-cache clear` over SSH
+# can't delete them (it still says "Success"). Its clear-cache URL runs as the web server and works.
+# The token is defined only in production's wp-config.php and is read over SSH when needed.
+CLEAR_URL = "https://www.samryan.net/?action=wpfastestcache&type=clearcache&token=%s"
+
+
+def _http_get(url: str) -> str:
+    with urllib.request.urlopen(url, timeout=30) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def clear_cache(runner: Callable = subprocess.run, fetch: Callable = _http_get) -> bool:
+    """Clear the page cache so a newly published book shows on the home and books pages."""
+    try:
+        lines = remote(["config", "get", "WPFC_CLEAR_CACHE_URL_TOKEN"], runner).split()
+        if not lines:
+            return False
+        return fetch(CLEAR_URL % lines[-1]).strip().endswith("Done")
+    except Exception:  # never let the token leak into an error message
+        return False
 
 ACF = [  # (meta key, ACF field key)
     ("book_author", "field_50a1ea217a3fa"),
@@ -100,7 +121,7 @@ def _meta_values(book: dict) -> List[tuple]:
 
 
 def create_draft(book: dict, image: Optional[Path], runner: Callable = subprocess.run,
-                 dry_run: bool = False, publish: bool = False):
+                 dry_run: bool = False, publish: bool = False, fetch: Callable = _http_get):
     tags = _tags(book)
     create = ["post", "create", "--post_type=books", "--post_status=draft",
               "--post_title=" + book["title"], "--post_name=" + book["slug"], "--porcelain"]
@@ -116,6 +137,7 @@ def create_draft(book: dict, image: Optional[Path], runner: Callable = subproces
                      "rm -f " + staged]
         if publish:
             cmds.append(" ".join(WP + ["post", "update", "<id>", "--post_status=publish"]))
+            cmds.append("GET " + CLEAR_URL % "<token>")
         return cmds
 
     out = remote(create, runner)  # a RemoteError here means nothing was created
@@ -153,7 +175,10 @@ def create_draft(book: dict, image: Optional[Path], runner: Callable = subproces
             created["url"] = url[-1] if url else None
     except BaseException as e:  # includes Ctrl-C: the draft exists, so always report it
         raise PartialCreate(created, repr(e))
-    return dict(created, status="publish" if publish else "draft", edit_url=EDIT_URL % post_id)
+    result = dict(created, status="publish" if publish else "draft", edit_url=EDIT_URL % post_id)
+    if publish:
+        result["cache_cleared"] = clear_cache(runner, fetch)
+    return result
 
 
 def main(argv=None):
@@ -162,6 +187,7 @@ def main(argv=None):
     d = sub.add_parser("dupes")
     d.add_argument("--title", required=True)
     sub.add_parser("tags")
+    sub.add_parser("clear-cache")
     c = sub.add_parser("create")
     src = c.add_mutually_exclusive_group(required=True)
     src.add_argument("--book")
@@ -173,6 +199,10 @@ def main(argv=None):
     if a.cmd == "dupes":
         print(json.dumps(find_duplicates(a.title), indent=2))
         return 0
+    if a.cmd == "clear-cache":
+        ok = clear_cache()
+        print("page cache cleared" if ok else "page cache NOT cleared")
+        return 0 if ok else 1
     if a.cmd == "tags":
         print(json.dumps(tag_vocab(), ensure_ascii=False))
         return 0

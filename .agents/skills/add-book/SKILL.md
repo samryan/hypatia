@@ -97,7 +97,10 @@ cover losslessly. It's skipped quietly if mozjpeg is missing.
     Without one (empty `$IMG`): `$PY $S/prod.py create --choice $W/choice.json`.
     (Don't use `${IMG:+--image "$IMG"}`: zsh passes it as a single argument.)
     It reads `"publish"` from the choice: the post is built as a draft and published as the last
-    step. It prints `post_id`, `attachment_id`, `status`, `edit_url`, and `url` when published. Exit 3 means a partial create: report
+    step, then the page cache is cleared so it shows on the home and books pages. It prints
+    `post_id`, `attachment_id`, `status`, `edit_url`, and when published `url` and
+    `cache_cleared`. If `cache_cleared` is false, run `$PY $S/prod.py clear-cache` once; if that
+    fails too, tell Sam to use "Delete Cache" in wp-admin. Exit 3 means a partial create: report
     exactly what was created (post ID, attachment ID) and the error, and stop. **Any** failure
     once `create` has started: don't retry until Sam has checked wp-admin for a new draft, or
     you'll make a duplicate.
@@ -112,4 +115,8 @@ cover losslessly. It's skipped quietly if mozjpeg is missing.
 - Interrupted while the page is up: run `$PY $S/picker.py stop --work $W`, then confirm that
   `tailscale serve status` shows no `/book-covers`. The `/` route belongs to something else:
   leave it alone.
+- A published book doesn't show on the site: the page cache (WP Fastest Cache) is stale. Run
+  `$PY $S/prod.py clear-cache`. Don't use `wp fastest-cache clear` over SSH: it can't delete the
+  web server's cache files but still reports success. The clear needs the
+  `WPFC_CLEAR_CACHE_URL_TOKEN` constant in production's `wp-config.php`; never print the token.
 - Tests: `cd $SKILL && $PY -m unittest discover -s tests`
