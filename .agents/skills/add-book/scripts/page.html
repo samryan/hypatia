@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add book</title>
+<style>
+  :root { --bg: #faf8f5; --fg: #1d1b18; --muted: #6f6a62; --line: #e3ddd4; --accent: #b4441c; --ok: #2f6b3a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #171614; --fg: #ece8e1; --muted: #a39d93; --line: #34312c; --accent: #f08a5d; --ok: #7fc28b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--fg); padding: 16px 16px 120px; max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 1.35rem; margin: 4px 0 2px; }
+  h2 { font-size: 1rem; margin: 28px 0 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .sub { color: var(--muted); margin: 0 0 8px; }
+  .notes { margin: 8px 0; padding: 0; list-style: none; }
+  .notes li { color: var(--accent); font-size: .9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .card { position: relative; border: 2px solid transparent; border-radius: 10px; padding: 6px; cursor: pointer;
+          background: none; color: inherit; text-align: left; font: inherit; }
+  .card img { width: 100%; display: block; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+  .card.sel { border-color: var(--accent); }
+  .num { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,.72); color: #fff;
+         border-radius: 999px; min-width: 26px; height: 26px; display: grid; place-items: center; font-weight: 600; font-size: .85rem; }
+  .meta { font-size: .78rem; color: var(--muted); margin-top: 6px; }
+  .badge { display: inline-block; font-size: .7rem; font-weight: 600; padding: 1px 6px; border-radius: 4px;
+           background: var(--ok); color: var(--bg); margin-top: 4px; }
+  .badge.new { background: var(--accent); }
+  .empty { padding: 18px; border: 1px dashed var(--line); border-radius: 10px; }
+  .trim { display: none; margin-top: 18px; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .trim.on { display: flex; }
+  .trim .preview { width: 180px; position: relative; }
+  .trim .preview img { width: 100%; display: block; transition: clip-path .12s; }
+  .steppers { display: grid; grid-template-columns: auto auto auto auto; gap: 8px 10px; align-items: center; }
+  .steppers button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line);
+                     background: none; color: inherit; font-size: 1.1rem; }
+  .final { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+  .final.warn { color: var(--accent); }
+  form label { display: block; font-size: .85rem; color: var(--muted); margin: 12px 0 4px; }
+  input[type=text], input[type=url], input[type=date], select {
+    width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 8px;
+    background: transparent; color: inherit; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px;
+         padding: 6px 10px; font-size: .9rem; }
+  .addtag { display: flex; gap: 8px; margin-top: 10px; }
+  .addtag button, .bar button { font: inherit; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--line);
+                                background: none; color: inherit; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: flex-end;
+         padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  .bar .primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .bar button:disabled { opacity: .45; }
+  .bar .pub { display: inline-flex; align-items: center; gap: 6px; font-size: .95rem; }
+  .bar .pub input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+  .err { color: var(--accent); margin-right: auto; align-self: center; font-size: .9rem; }
+  .sent { font-size: 1.2rem; padding: 40px 0; }
+</style>
+</head>
+<body>
+<main id="app"><p class="sub">Loading…</p></main>
+<div class="bar" id="bar" hidden>
+  <span class="err" id="err"></span>
+  <label class="pub"><input type="checkbox" id="publish"> Publish</label>
+  <button type="button" id="more">None of these</button>
+  <button type="button" id="nocover">Create without cover</button>
+  <button type="button" class="primary" id="create" disabled>Create draft</button>
+</div>
+<script>
+const base = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+let data, selected = null;
+const crop = { top: 0, right: 0, bottom: 0, left: 0 };
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymdToIso = s => s && s.length === 8 ? `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6)}` : '';
+
+function editionLine(c) {
+  const e = c.edition || {};
+  const bits = [e.publisher, e.year, e.format, e.isbn13 && 'ISBN ' + e.isbn13].filter(Boolean);
+  let s = bits.join(' · ');
+  if (c.source === 'amazon' && bits.length) s += ' (per ISBN; image may be a newer printing)';
+  return s;
+}
+
+function render() {
+  const b = data.book, cs = data.candidates;
+  const app = $('#app');
+  app.innerHTML = `
+    <h1>${esc(b.title)}</h1>
+    <p class="sub">${esc(b.author)}</p>
+    <ul class="notes">${(b.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+    <h2>Cover</h2>
+    ${cs.length ? `<div class="grid">${cs.map(c => `
+      <button type="button" class="card" data-id="${c.id}">
+        <span class="num">${c.id}</span>
+        <img src="${base}img/${esc(c.file)}" alt="Candidate ${c.id}" loading="lazy">
+        <div class="meta">${esc(c.source)} · ${c.width}×${c.height}<br>${esc(editionLine(c))}</div>
+        ${c.match ? '<span class="badge">matches your edition</span>' : ''}
+      </button>`).join('')}</div>
+      <div class="trim" id="trim">
+        <div class="preview"><img id="pimg" alt="Selected cover, trimmed"></div>
+        <div>
+          <div class="sub">Trim more (1% per tap)</div>
+          <div class="steppers">${['top','right','bottom','left'].map(s => `
+            <span>${s}</span><button type="button" data-s="${s}" data-d="-1">−</button>
+            <span id="v-${s}">0%</span><button type="button" data-s="${s}" data-d="1">+</button>`).join('')}
+          </div>
+          <div class="final" id="final"></div>
+        </div>
+      </div>`
+    : `<div class="empty">No high-res cover found. The draft will have no cover.</div>`}
+    <h2>Details</h2>
+    <form id="f" autocomplete="off">
+      <label>Title</label><input type="text" name="title" value="${esc(b.title)}">
+      <label>Slug</label><input type="text" name="slug" value="${esc(b.slug)}">
+      <label>Author</label><input type="text" name="author" value="${esc(b.author)}">
+      <label>Bookshop link</label><input type="url" name="bookshop_url" value="${esc(b.bookshop_url)}" placeholder="https://bookshop.org/p/books/…">
+      <div class="row">
+        <div><label>Rating</label><select name="rating">
+          <option value="">–</option>${[1,2,3,4,5].map(n => `<option ${b.rating === n ? 'selected' : ''}>${n}</option>`).join('')}
+        </select></div>
+        <div><label>Finished</label><input type="date" name="date" value="${ymdToIso(b.date_read)}"></div>
+      </div>
+      <label>Tags</label>
+      <div class="tags" id="tags"></div>
+      <div class="addtag"><input type="text" id="newtag" placeholder="Add a tag"><button type="button" id="addtag">Add</button></div>
+    </form>`;
+  renderTags();
+  app.querySelectorAll('.card').forEach(el => el.onclick = () => select(+el.dataset.id));
+  app.querySelectorAll('.steppers button').forEach(el => el.onclick = () => {
+    const s = el.dataset.s;
+    crop[s] = Math.min(0.39, Math.max(0, +(crop[s] + el.dataset.d / 100).toFixed(2)));
+    updateTrim();
+  });
+  $('#addtag').onclick = addTag;
+  $('#f').date.onchange = syncListTag;
+  $('#newtag').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } };
+  $('#bar').hidden = false;
+  updateButtons();
+}
+
+function renderTags() {
+  $('#tags').innerHTML = data.book.tags.map((t, i) => `
+    <label class="tag"><input type="checkbox" data-i="${i}" ${t.checked ? 'checked' : ''}>
+      ${esc(t.name)} ${t.existing ? '' : '<span class="badge new">new</span>'}</label>`).join('');
+  $('#tags').querySelectorAll('input').forEach(el => el.onchange = () => { data.book.tags[+el.dataset.i].checked = el.checked; });
+}
+
+// Keep the list-YYYY tag in step with the finish date.
+function syncListTag() {
+  const y = $('#f').date.value.slice(0, 4);
+  if (!/^\d{4}$/.test(y)) return;
+  const name = 'list-' + y;
+  data.book.tags = data.book.tags.filter(t => !/^list-\d{4}$/.test(t.name) || t.name === name);
+  if (!data.book.tags.some(t => t.name === name)) data.book.tags.splice(1, 0, { name, existing: true, checked: true });
+  renderTags();
+}
+
+function addTag() {
+  const name = $('#newtag').value.trim();
+  if (!name) return;
+  const hit = data.book.tags.find(t => t.name.toLowerCase() === name.toLowerCase());
+  if (hit) hit.checked = true; else data.book.tags.push({ name, existing: false, checked: true });
+  $('#newtag').value = '';
+  renderTags();
+}
+
+function select(id) {
+  selected = id;
+  Object.keys(crop).forEach(k => crop[k] = 0);
+  document.querySelectorAll('.card').forEach(el => el.classList.toggle('sel', +el.dataset.id === id));
+  const c = data.candidates.find(c => c.id === id);
+  $('#pimg').src = `${base}img/${c.file}`;
+  $('#trim').classList.add('on');
+  updateTrim();
+}
+
+// Mirrors common.crop_box() so the page and the final resize agree to the pixel.
+function cropWidth() {
+  const c = data.candidates.find(c => c.id === selected);
+  return c ? Math.round(c.width * (1 - crop.right)) - Math.round(c.width * crop.left) : 0;
+}
+
+function updateTrim() {
+  const c = data.candidates.find(c => c.id === selected);
+  for (const s in crop) $('#v-' + s).textContent = Math.round(crop[s] * 100) + '%';
+  $('#pimg').style.clipPath = `inset(${crop.top*100}% ${crop.right*100}% ${crop.bottom*100}% ${crop.left*100}%)`;
+  const w = cropWidth(), h = Math.round(c.height * (1 - crop.bottom)) - Math.round(c.height * crop.top);
+  const fin = $('#final');
+  if (w < 600) { fin.textContent = `Too narrow after trimming (${w}px wide). Trim less.`; fin.classList.add('warn'); }
+  else { fin.textContent = `Final image: 600 × ${Math.round(h * 600 / w)}`; fin.classList.remove('warn'); }
+  updateButtons();
+}
+
+function updateButtons() {
+  const none = data.candidates.length === 0;
+  $('#create').disabled = !none && (selected === null || cropWidth() < 600);
+  $('#nocover').hidden = none;
+  const pub = $('#publish').checked;
+  $('#create').textContent = pub ? 'Publish' : 'Create draft';
+  $('#nocover').textContent = pub ? 'Publish without cover' : 'Create without cover';
+}
+
+function collect(action, noCover) {
+  const f = $('#f'), b = Object.assign({}, data.book);
+  b.title = f.title.value.trim(); b.slug = f.slug.value.trim(); b.author = f.author.value.trim();
+  b.bookshop_url = f.bookshop_url.value.trim();
+  b.rating = f.rating.value ? +f.rating.value : null;
+  const d = f.date.value.replaceAll('-', '');
+  b.date_read = d; b.year_read = d.slice(0, 4);
+  const candidate = action === 'more' || noCover ? null : selected;
+  return { action, candidate, crop: candidate ? Object.assign({}, crop) : { top: 0, right: 0, bottom: 0, left: 0 }, book: b,
+           publish: action === 'create' && $('#publish').checked };
+}
+
+async function send(action, noCover) {
+  $('#err').textContent = '';
+  const r = await fetch(base + 'submit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify(collect(action, noCover)) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('#err').textContent = j.error || 'Something went wrong'; return; }
+  $('#bar').hidden = true;
+  $('#app').innerHTML = `<p class="sent">${action === 'more'
+    ? 'Looking for more covers. A new page will be ready shortly.'
+    : $('#publish').checked ? 'Sent: it will be published. You can close this tab.'
+                            : 'Sent. You can close this tab.'}</p>`;
+}
+
+$('#create').onclick = () => send('create');
+$('#more').onclick = () => send('more');
+$('#publish').onchange = updateButtons;
+$('#nocover').onclick = () => send('create', true);
+fetch(base + 'data.json').then(r => r.json()).then(d => { data = d; render(); })
+  .catch(() => { $('#app').innerHTML = '<p class="sub">This page has closed.</p>'; });
+</script>
+</body>
+</html>

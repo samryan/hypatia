@@ -1,0 +1,11 @@
+{"kind": "books#volumes", "totalItems": 1, "items": [
+ {"id": "gb123", "volumeInfo": {"title": "Automatic Noodle", "authors": ["Annalee Newitz"],
+  "publisher": "Tordotcom", "publishedDate": "2025-08-05",
+  "industryIdentifiers": [{"type": "ISBN_13", "identifier": "9781250357465"}, {"type": "ISBN_10", "identifier": "1250357462"}],
+  "categories": ["Fiction / Science Fiction / General"],
+  "imageLinks": {"thumbnail": "http://books.google.com/books/content?id=gb123&printsec=frontcover&img=1&zoom=1&source=gbs_api"}}},
+ {"id": "gb999", "volumeInfo": {"title": "Automatic Noodle", "authors": ["Annalee Newitz"],
+  "publisher": "Orbit", "publishedDate": "2025",
+  "industryIdentifiers": [{"type": "ISBN_13", "identifier": "9798000000001"}],
+  "categories": ["Fiction"]}}
+]}
