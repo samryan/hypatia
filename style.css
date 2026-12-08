@@ -1137,7 +1137,8 @@ div.container {
   top: 10px;
   left: 10px;
   z-index: 0;
-  border-radius: 2px 4px 4px 0;
+  /* Front cover shape, but square bottom-left so it meets the spine corner */
+  border-radius: 1px 4px 4px 0;
   overflow: hidden;
   box-shadow: 1px 1px 10px rgba(0, 0, 0, 0.2);
 }
@@ -1154,7 +1155,58 @@ div.container {
 .book-detail-header .bottom-cover img {
   height: 250px;
   width: auto;
-  filter: blur(1px);
+  filter: blur(3px);
+  /* Blur fades the edges; scale up so the cover stays solid to its border */
+  transform: scale(1.1);
+}
+.book-detail-header {
+  /* Smaller cover on mobile: halve the depth so the book doesn't look
+     overly thick, and shrink the dark spine corner to match */
+}
+@media (max-width: 599px) {
+  .book-detail-header .book-cover-wrapper {
+    padding: 0.25rem 0.5rem 0.75rem 0;
+  }
+  .book-detail-header .book-3d {
+    transform: rotateX(8deg) rotateZ(1.5deg);
+  }
+  .book-detail-header .pages {
+    top: 2px;
+    height: calc(100% - 3px);
+  }
+  .book-detail-header .pages:after {
+    border-width: 2.5px;
+    bottom: -6px;
+    border-color: rgba(0, 0, 0, 0.45) rgba(0, 0, 0, 0.45) transparent transparent;
+  }
+  .book-detail-header .pages > li {
+    box-shadow: 0.5px 0.5px 1px rgba(0, 0, 0, 0.1);
+  }
+  .book-detail-header .pages > li:nth-of-type(1) {
+    top: 0;
+    left: 0.5px;
+  }
+  .book-detail-header .pages > li:nth-of-type(2) {
+    top: 1px;
+    left: 1px;
+  }
+  .book-detail-header .pages > li:nth-of-type(3) {
+    top: 2px;
+    left: 2px;
+  }
+  .book-detail-header .pages > li:nth-of-type(4) {
+    top: 3px;
+    left: 3px;
+  }
+  .book-detail-header .pages > li:nth-of-type(5) {
+    top: 4px;
+    left: 4px;
+  }
+  .book-detail-header .bottom-cover {
+    top: 5px;
+    left: 5px;
+    box-shadow: 1px 1px 6px rgba(0, 0, 0, 0.15);
+  }
 }
 .book-detail-header {
   /* Metadata column */
@@ -2860,5 +2912,3 @@ html {
   }
 }
 /* Stat count-up prototype panel */
-
-/*# sourceMappingURL=style.css.map */
