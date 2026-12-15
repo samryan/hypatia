@@ -1,0 +1,860 @@
+@import url("https://fonts.googleapis.com/css2?family=Faculty+Glyphic&family=Inter:wght@400;500;600;700&display=swap");
+
+/*
+ * Hypatia admin skin for wp-admin. Styles only, no markup changes.
+ * This file is the source. It is loaded by pasting it into
+ * WP Custom Admin Interface > Custom Code > admin CSS.
+ * Avoid the less-than sign in here: the plugin strips anything that looks like a tag.
+ */
+
+/* 1. Tokens
+   WordPress draws buttons, checkboxes and links from its --wp-admin-* variables,
+   so those are pointed at ink. Orange is only for focus, hover and "you are here". */
+
+body.wp-admin[class*="admin-color-"] {
+  --hy-canvas: #fbfbfb;
+  --hy-rail: #f6f6f6;
+  --hy-surface: #fff;
+  --hy-hover: #f7f7f7;
+  --hy-selected: #e8e8e7;
+  --hy-line: #e6e6e5;
+  --hy-line-strong: #d2d2d0;
+  --hy-field: #b4b4b2;
+  --hy-ink: #1f1f1e;
+  --hy-muted: #656563;
+  --hy-accent: #bf4f2b;
+  --hy-danger: #b3261e;
+  --hy-ring: 0 0 0 3px rgba(191, 79, 43, 0.18);
+  --hy-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --hy-pop: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --hy-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --wp-admin-theme-color: #1f1f1e;
+  --wp-admin-theme-color--rgb: 31, 31, 30;
+  --wp-admin-theme-color-darker-10: #3b3b39;
+  --wp-admin-theme-color-darker-20: #000;
+
+  background: var(--hy-canvas);
+  color: var(--hy-ink);
+  font-family: var(--hy-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 2. Type and links */
+
+body.wp-admin :is(button, input, select, textarea):not(.code, .wp-editor-area, .CodeMirror *),
+body.wp-admin #wpadminbar *:not(.ab-icon) {
+  font-family: var(--hy-font);
+}
+
+body.wp-admin .wrap > :is(h1, h2:first-child),
+body.wp-admin .wrap h1.wp-heading-inline {
+  color: var(--hy-ink);
+  font-family: "Faculty Glyphic", var(--hy-font);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+body.wp-admin :is(#wpbody-content, .media-modal) a:not(.button, .button-primary, .page-title-action, .nav-tab, .acf-btn) {
+  color: var(--hy-ink);
+  text-decoration-color: var(--hy-line-strong);
+  text-underline-offset: 3px;
+}
+body.wp-admin :is(#wpbody-content, .media-modal) a:not(.button, .button-primary, .page-title-action, .nav-tab, .acf-btn):hover {
+  color: var(--hy-accent);
+  text-decoration-color: currentColor;
+}
+body.wp-admin #wpbody-content :is(a.submitdelete, .row-actions .trash a, .row-actions .delete a, .delete a.delete) {
+  color: var(--hy-danger);
+}
+body.wp-admin :is(.description, p.description, .howto, .form-input-tip, .subsubsub .count, .displaying-num) {
+  color: var(--hy-muted);
+}
+body.wp-admin #wpbody-content a:focus-visible {
+  border-radius: 4px;
+  box-shadow: var(--hy-ring);
+  outline: 2px solid var(--hy-accent);
+  outline-offset: 1px;
+}
+
+/* 3. Toolbar */
+
+body.wp-admin #wpadminbar {
+  background: var(--hy-rail);
+  box-shadow: inset 0 -1px var(--hy-line);
+  color: var(--hy-ink);
+}
+body.wp-admin #wpadminbar :is(.ab-item, a.ab-item, .ab-label, .display-name, .username),
+body.wp-admin #wpadminbar #wp-toolbar span:is(.ab-label, .noticon) {
+  color: var(--hy-ink);
+}
+body.wp-admin #wpadminbar .ab-icon,
+body.wp-admin #wpadminbar :is(.ab-icon, .ab-item, #adminbarsearch)::before,
+body.wp-admin #wpadminbar .ab-item::after {
+  color: var(--hy-muted);
+}
+body.wp-admin #wpadminbar .ab-top-menu > li:is(:hover, .hover) > .ab-item,
+body.wp-admin #wpadminbar .ab-top-menu > li > .ab-item:focus {
+  background: var(--hy-selected);
+  color: var(--hy-ink);
+}
+body.wp-admin #wpadminbar li:is(:hover, .hover) :is(.ab-icon, .ab-label),
+body.wp-admin #wpadminbar:not(.mobile) li:is(:hover, .hover) :is(.ab-icon, .ab-item)::before,
+body.wp-admin #wpadminbar #wp-toolbar li:is(:hover, .hover) span.ab-label {
+  color: var(--hy-ink);
+}
+body.wp-admin #wpadminbar .menupop .ab-sub-wrapper {
+  background: var(--hy-surface);
+  border: 1px solid var(--hy-line);
+  border-radius: 0 0 8px 8px;
+  box-shadow: var(--hy-pop);
+}
+body.wp-admin #wpadminbar .quicklinks .menupop ul.ab-sub-secondary {
+  background: var(--hy-hover);
+}
+body.wp-admin #wpadminbar .quicklinks .menupop .ab-submenu li :is(a, a span) {
+  color: var(--hy-ink);
+}
+body.wp-admin #wpadminbar .quicklinks .menupop .ab-submenu li a:is(:hover, :focus),
+body.wp-admin #wpadminbar .quicklinks .menupop .ab-submenu li a:is(:hover, :focus) span {
+  color: var(--hy-accent);
+}
+
+/* 4. Sidebar
+   Highlights are inset with clip-path so the menu keeps its core dimensions
+   and works the same expanded, folded and on mobile. */
+
+body.wp-admin :is(#adminmenuback, #adminmenuwrap, #adminmenu) {
+  background: var(--hy-rail);
+}
+body.wp-admin #adminmenuback {
+  box-shadow: inset -1px 0 var(--hy-line);
+}
+body.wp-admin :is(#adminmenuwrap, #adminmenu) {
+  background: transparent;
+}
+body.wp-admin #adminmenu li.menu-top,
+body.wp-admin #adminmenu li.menu-top:hover,
+body.wp-admin.folded #adminmenu li.current.menu-top {
+  background: transparent;
+}
+body.wp-admin #adminmenu li.menu-top > a.menu-top {
+  background: transparent;
+  box-shadow: none;
+  clip-path: inset(1px 4px round 6px);
+  color: var(--hy-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+body.wp-admin #adminmenu li.menu-top > a.menu-top .wp-menu-name {
+  line-height: 18px;
+}
+body.wp-admin #adminmenu li.menu-top:is(:hover, .opensub) > a.menu-top,
+body.wp-admin #adminmenu li.menu-top > a.menu-top:focus {
+  background: #eeeeed;
+  color: var(--hy-ink);
+}
+body.wp-admin #adminmenu li.menu-top > a:is(.current, .wp-has-current-submenu).menu-top {
+  background: var(--hy-selected);
+  color: var(--hy-ink);
+  font-weight: 600;
+}
+body.wp-admin #adminmenu li.menu-top > a.menu-top:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--hy-accent);
+  outline-offset: -6px;
+}
+body.wp-admin #adminmenu li.menu-top div.wp-menu-image::before,
+body.wp-admin #adminmenu li.menu-top:hover div.wp-menu-image::before {
+  color: var(--hy-muted);
+}
+body.wp-admin #adminmenu li.menu-top > a:is(.current, .wp-has-current-submenu) div.wp-menu-image::before {
+  color: var(--hy-accent);
+}
+/* Plugin icons that arrive as white SVGs */
+body.wp-admin #adminmenu div.wp-menu-image.svg {
+  filter: brightness(0) opacity(0.6);
+}
+/* Core's notch and flyout arrows */
+body.wp-admin ul#adminmenu a.wp-has-current-submenu::after,
+body.wp-admin ul#adminmenu > li.current > a.current::after,
+body.wp-admin ul#adminmenu li.wp-has-submenu.wp-not-current-submenu::after {
+  display: none;
+}
+
+body.wp-admin #adminmenu li.menu-top .wp-submenu {
+  background: var(--hy-surface);
+  border: 1px solid var(--hy-line);
+  border-radius: 8px;
+  box-shadow: var(--hy-pop);
+}
+@media (min-width: 961px), (max-width: 782px) {
+  body.wp-admin:not(.folded) #adminmenu li.wp-has-current-submenu .wp-submenu {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+}
+body.wp-admin #adminmenuwrap #adminmenu .wp-submenu li a {
+  box-shadow: none;
+  color: var(--hy-muted);
+}
+body.wp-admin #adminmenuwrap #adminmenu .wp-submenu li a:is(:hover, :focus) {
+  box-shadow: none;
+  color: var(--hy-accent);
+}
+body.wp-admin #adminmenuwrap #adminmenu .wp-submenu li.current a {
+  color: var(--hy-ink);
+  font-weight: 600;
+}
+body.wp-admin #adminmenu .wp-submenu li.wp-submenu-head {
+  background: transparent;
+  color: var(--hy-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+body.wp-admin #adminmenu li.menu-top a :is(.awaiting-mod, .update-plugins, .menu-counter) {
+  background: var(--hy-accent);
+  color: #fff;
+}
+body.wp-admin #collapse-button {
+  color: var(--hy-muted);
+}
+body.wp-admin #collapse-button:is(:hover, :focus) {
+  background: transparent;
+  color: var(--hy-ink);
+}
+
+/* Phone menu: the toggle matches the toolbar, and two-line names get room */
+body.wp-admin .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+  background: var(--hy-selected);
+}
+body.wp-admin .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle .ab-icon::before {
+  color: var(--hy-ink);
+}
+@media screen and (max-width: 782px) {
+  body.wp-admin #adminmenu li.menu-top > a.menu-top {
+    height: auto;
+    min-height: 34px;
+  }
+}
+
+/* 5. Buttons */
+
+body.wp-core-ui .button:not(.button-link, .button-primary, .wp-color-result),
+body.wp-core-ui .button-secondary:not(.button-link, .button-primary),
+body.wp-admin .wrap .page-title-action {
+  background: var(--hy-surface);
+  border-color: var(--hy-line-strong);
+  border-radius: 6px;
+  box-shadow: var(--hy-shadow);
+  color: var(--hy-ink);
+  font-weight: 500;
+}
+body.wp-core-ui .button:not(.button-link, .button-primary, .wp-color-result):is(:hover, :active, .active),
+body.wp-core-ui .button-secondary:not(.button-link, .button-primary):is(:hover, :active),
+body.wp-admin .wrap .page-title-action:is(:hover, :active) {
+  background: var(--hy-hover);
+  border-color: var(--hy-field);
+  color: var(--hy-ink);
+}
+body.wp-core-ui .button-primary {
+  border-radius: 6px;
+  box-shadow: var(--hy-shadow);
+}
+body.wp-core-ui .button-link-delete:not(.button-primary) {
+  color: var(--hy-danger);
+}
+body.wp-core-ui :is(.button, .button-primary, .button-secondary, .page-title-action):not(.button-link):focus-visible {
+  border-color: var(--hy-accent);
+  box-shadow: var(--hy-ring);
+}
+body.wp-core-ui .button-group > .button:not(:first-child, :last-child) { border-radius: 0; }
+body.wp-core-ui .button-group > .button:first-child:not(:last-child) { border-radius: 6px 0 0 6px; }
+body.wp-core-ui .button-group > .button:last-child:not(:first-child) { border-radius: 0 6px 6px 0; }
+
+/* 6. Fields */
+
+body.wp-admin :is(
+  input:is([type="text"], [type="password"], [type="date"], [type="datetime-local"], [type="email"],
+    [type="month"], [type="number"], [type="search"], [type="tel"], [type="time"], [type="url"], [type="week"]),
+  select, textarea:not(.wp-editor-area)
+) {
+  border-color: var(--hy-field);
+  border-radius: 6px;
+  color: var(--hy-ink);
+}
+body.wp-admin :is(
+  input:is([type="text"], [type="password"], [type="date"], [type="datetime-local"], [type="email"],
+    [type="month"], [type="number"], [type="search"], [type="tel"], [type="time"], [type="url"], [type="week"]),
+  select, textarea:not(.wp-editor-area)
+):focus {
+  border-color: var(--hy-accent);
+  box-shadow: var(--hy-ring);
+}
+body.wp-admin input:is([type="checkbox"], [type="radio"]) {
+  border-color: var(--hy-field);
+}
+body.wp-admin input[type="checkbox"] {
+  border-radius: 4px;
+}
+body.wp-admin input:is([type="checkbox"], [type="radio"]):checked {
+  border-color: var(--hy-ink);
+}
+body.wp-admin input:is([type="checkbox"], [type="radio"]):focus-visible {
+  border-color: var(--hy-accent);
+  box-shadow: var(--hy-ring);
+}
+body.wp-admin .form-table th {
+  color: var(--hy-ink);
+  font-weight: 500;
+}
+
+/* Desktop only: core enlarges controls for touch below 783px */
+@media screen and (min-width: 783px) {
+  body.wp-core-ui :is(.button, .button-primary, .button-secondary):not(.button-link, .button-small, .button-hero, .button-compact, .wp-color-result),
+  body.wp-admin .wrap .page-title-action {
+    line-height: 34px;
+    min-height: 36px;
+    padding: 0 14px;
+  }
+  body.wp-core-ui .button:not(.button-small, .button-hero, .button-compact) .dashicons {
+    line-height: 34px;
+  }
+  body.wp-admin :is(
+    input:is([type="text"], [type="password"], [type="date"], [type="datetime-local"], [type="email"],
+      [type="month"], [type="number"], [type="search"], [type="tel"], [type="time"], [type="url"], [type="week"]),
+    select
+  ):not(#title, .tiny-text) {
+    min-height: 36px;
+  }
+  body.wp-admin select {
+    line-height: 34px;
+  }
+  body.wp-admin .tablenav-pages .button:not(.button-link) {
+    min-width: 36px;
+    padding: 0 4px;
+  }
+}
+
+/* 7. Tables */
+
+body.wp-admin table.widefat {
+  background: var(--hy-surface);
+  border: 1px solid var(--hy-line);
+  border-collapse: separate;
+  border-radius: 10px;
+  box-shadow: var(--hy-shadow);
+  overflow: hidden;
+}
+body.wp-admin .widefat :is(thead, tfoot) :is(th, td) {
+  background: transparent;
+  border-color: var(--hy-line);
+  color: var(--hy-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+body.wp-admin #wpbody-content .widefat :is(thead, tfoot) th a {
+  color: var(--hy-muted);
+}
+body.wp-admin #wpbody-content .widefat :is(thead, tfoot) th:is(.sorted, :hover) a {
+  color: var(--hy-ink);
+}
+body.wp-admin .widefat.striped > tbody > tr,
+body.wp-admin .widefat > tbody > tr.alternate {
+  background: transparent;
+}
+body.wp-admin .widefat > tbody > tr + tr > :is(th, td) {
+  border-top: 1px solid #eeeeed;
+}
+body.wp-admin .widefat > tbody > tr:hover > :is(th, td) {
+  background: var(--hy-hover);
+}
+body.wp-admin .wp-list-table:not(.plugins) > tbody > tr > :is(td, th.column-primary) {
+  color: var(--hy-muted);
+  padding-bottom: 14px;
+  padding-top: 14px;
+}
+body.wp-admin .wp-list-table:not(.plugins) > tbody > tr > th.check-column {
+  padding-top: 17px;
+}
+body.wp-admin #wpbody-content .wp-list-table:not(.plugins) td:not(.column-primary) a {
+  color: var(--hy-muted);
+}
+body.wp-admin #wpbody-content .wp-list-table:not(.plugins) td:not(.column-primary) a:hover {
+  color: var(--hy-accent);
+}
+body.wp-admin .wp-list-table .row-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+/* Plugins: active rows are plain, inactive ones recede */
+body.wp-admin .plugins > tbody > tr:is(.active, .inactive, .plugin-update-tr) > :is(th, td) {
+  background: var(--hy-surface);
+  box-shadow: none;
+}
+body.wp-admin .plugins > tbody > tr.active:not(.paused),
+body.wp-admin .plugins > tbody > tr.active:not(.paused) > .check-column,
+body.wp-admin .plugins > tbody > tr.active.plugin-update-tr > td {
+  border-left: 0;
+}
+body.wp-admin .plugins > tbody > tr.inactive > :is(th, td) {
+  background: var(--hy-canvas);
+}
+body.wp-admin .plugins > tbody > tr.plugin-update-tr > td {
+  border-top: 0;
+}
+body.wp-admin #wpbody-content .subsubsub a {
+  color: var(--hy-muted);
+  text-decoration: none;
+}
+body.wp-admin #wpbody-content .subsubsub a:is(.current, :hover) {
+  color: var(--hy-ink);
+}
+
+/* 8. Cards: metaboxes, dashboard widgets, editor */
+
+body.wp-admin :is(.postbox, .stuffbox, .card, .menu-item-handle, .widget-top) {
+  background: var(--hy-surface);
+  border: 1px solid var(--hy-line);
+  border-radius: 10px;
+  box-shadow: var(--hy-shadow);
+}
+body.wp-admin .wp-filter {
+  border: 1px solid var(--hy-line);
+  border-radius: 10px;
+  box-shadow: var(--hy-shadow);
+}
+body.wp-admin .postbox .postbox-header {
+  border-bottom-color: var(--hy-line);
+}
+body.wp-admin .postbox.closed .postbox-header {
+  border-bottom: 0;
+}
+body.wp-admin .postbox .postbox-header .hndle {
+  color: var(--hy-ink);
+  font-weight: 600;
+}
+/* Move/collapse controls stay quiet until the card is hovered or focused */
+@media (hover: hover) {
+  body.wp-admin .postbox .handle-actions {
+    opacity: 0.35;
+    transition: opacity 0.12s ease-out;
+  }
+  body.wp-admin .postbox:is(:hover, :focus-within) .handle-actions {
+    opacity: 1;
+  }
+}
+body.wp-admin #major-publishing-actions {
+  background: transparent;
+  border-top-color: var(--hy-line);
+  border-radius: 0 0 10px 10px;
+}
+body.wp-admin #submitdiv #duplicate-action {
+  background: transparent;
+}
+
+body.wp-admin #titlediv #title {
+  border-color: var(--hy-line-strong);
+  border-radius: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  padding: 6px 14px;
+}
+body.wp-admin #titlediv #title:focus {
+  border-color: var(--hy-accent);
+}
+
+body.wp-admin #wp-content-editor-tools {
+  background: var(--hy-canvas);
+  border-bottom-color: var(--hy-line-strong);
+}
+body.wp-admin .wp-editor-container {
+  border: 1px solid var(--hy-line-strong);
+  border-radius: 8px 0 8px 8px;
+  box-shadow: none;
+  overflow: hidden;
+}
+body.wp-admin :is(.quicktags-toolbar, div.mce-toolbar-grp, div.mce-statusbar) {
+  background: var(--hy-canvas);
+  border-color: var(--hy-line);
+}
+body.wp-admin #post-status-info {
+  background: transparent;
+  border: 0;
+  color: var(--hy-muted);
+}
+body.wp-admin .wp-switch-editor {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 6px 6px 0 0;
+  color: var(--hy-muted);
+}
+body.wp-admin :is(.html-active .switch-html, .tmce-active .switch-tmce) {
+  background: var(--hy-canvas);
+  border-color: var(--hy-line-strong);
+  border-bottom-color: var(--hy-canvas);
+  color: var(--hy-ink);
+}
+body.wp-core-ui .quicktags-toolbar input.button.button-small:not(.button-link) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  font-size: 12px;
+}
+body.wp-core-ui .quicktags-toolbar input.button.button-small:not(.button-link):hover {
+  background: var(--hy-selected);
+}
+
+/* 9. Notices, tabs, page furniture */
+
+body.wp-admin :is(.notice, div.updated, div.error, .update-nag) {
+  background: color-mix(in srgb, var(--hy-tone, #8c8c8a) 5%, #fff);
+  border: 1px solid color-mix(in srgb, var(--hy-tone, #8c8c8a) 24%, #fff);
+  border-radius: 8px;
+  box-shadow: none;
+  color: var(--hy-ink);
+}
+body.wp-admin :is(.notice-warning, .update-nag) { --hy-tone: #b98a2e; }
+body.wp-admin :is(.notice-success, div.updated) { --hy-tone: #4a8a5f; }
+body.wp-admin :is(.notice-error, div.error) { --hy-tone: #bd4a40; }
+body.wp-admin .notice-info { --hy-tone: #4a6fa5; }
+
+body.wp-admin :is(.nav-tab-wrapper, .wrap h2.nav-tab-wrapper) {
+  border-bottom: 1px solid var(--hy-line);
+}
+body.wp-admin .nav-tab {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--hy-muted);
+  font-weight: 500;
+  margin-bottom: -1px;
+}
+body.wp-admin .nav-tab:hover {
+  background: transparent;
+  color: var(--hy-ink);
+}
+body.wp-admin .nav-tab-active,
+body.wp-admin .nav-tab-active:hover {
+  border-bottom-color: var(--hy-accent);
+  color: var(--hy-ink);
+}
+
+body.wp-admin #screen-meta-links .show-settings {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--hy-muted);
+}
+body.wp-admin #screen-meta-links .show-settings:hover {
+  color: var(--hy-ink);
+}
+body.wp-admin #screen-meta {
+  border-color: var(--hy-line);
+  border-radius: 0 0 10px 10px;
+  box-shadow: none;
+}
+body.wp-admin #wpfooter {
+  color: var(--hy-muted);
+}
+
+/* 10. ACF fields */
+
+body.wp-admin .acf-fields > .acf-field {
+  border-top-color: #eeeeed;
+}
+body.wp-admin .acf-field .acf-label label {
+  color: var(--hy-ink);
+  font-weight: 500;
+}
+body.wp-admin .acf-field :is(p.description, .acf-label .description) {
+  color: var(--hy-muted);
+}
+/* "Add Quote" adds a row; Publish/Update is the one filled button on the screen */
+body.wp-core-ui .acf-repeater .acf-actions .button-primary {
+  background: var(--hy-surface);
+  border-color: var(--hy-line-strong);
+  color: var(--hy-ink);
+}
+body.wp-core-ui .acf-repeater .acf-actions .button-primary:hover {
+  background: var(--hy-hover);
+  border-color: var(--hy-field);
+}
+
+/* 11. "Quick edits" dashboard widget (functions.php) */
+
+body.wp-admin #hypatia_quick_links .hypatia-quick-links a {
+  background: var(--hy-surface);
+  border-color: var(--hy-line-strong);
+  border-radius: 6px;
+  color: var(--hy-ink);
+  font-weight: 500;
+  transition: none;
+}
+body.wp-admin #hypatia_quick_links .hypatia-quick-links a:hover {
+  background: var(--hy-hover);
+  border-color: var(--hy-field);
+}
+body.wp-admin #hypatia_quick_links .hypatia-quick-links a.add-new {
+  background: var(--hy-ink);
+  border-color: var(--hy-ink);
+  color: #fff;
+}
+body.wp-admin #hypatia_quick_links .hypatia-quick-links a.add-new:hover {
+  background: #3b3b39;
+}
+
+/* 12. Desktop layout: spacing, taller toolbar, sidebar that opens on hover
+   --hy-menu is the sidebar's width. Collapsed, it is a 56px rail. Hovering or tabbing
+   into it widens it over the page, so content never moves. Phones keep core's layout. */
+
+@media screen and (min-width: 783px) {
+  html.wp-toolbar {
+    --wp-admin--admin-bar--height: 48px;
+    padding-top: 48px;
+    scroll-padding-top: 64px;
+  }
+  body.wp-admin[class*="admin-color-"] {
+    --hy-menu: 216px;
+    --hy-label: 1;
+  }
+  body.wp-admin.folded[class*="admin-color-"] {
+    --hy-menu: 56px;
+    --hy-label: 0;
+  }
+
+  /* Toolbar */
+  body.wp-admin #wpadminbar {
+    height: 48px;
+  }
+  body.wp-admin #wpadminbar .quicklinks .ab-top-menu > li > .ab-item {
+    align-items: center;
+    box-sizing: border-box;
+    clip-path: inset(7px 2px round 6px);
+    display: flex;
+    height: 48px;
+    line-height: 48px;
+    padding: 0 14px;
+  }
+  body.wp-admin #wpadminbar #wp-toolbar .ab-top-menu > li > .ab-item::before,
+  body.wp-admin #wpadminbar #wp-toolbar .ab-top-menu > li > .ab-item .ab-icon {
+    flex: none;
+    padding: 0;
+    top: 0;
+  }
+  body.wp-admin #wpadminbar #wp-toolbar .ab-top-menu > li > .ab-item .ab-icon::before {
+    top: 0;
+  }
+  body.wp-admin #wpadminbar #wp-admin-bar-my-account > .ab-item {
+    gap: 4px;
+  }
+  body.wp-admin #wpadminbar .ab-top-menu > li > .ab-item .ab-label {
+    height: 48px;
+    line-height: 48px;
+  }
+  body.wp-admin #wpadminbar .ab-top-menu > li > .ab-item:focus-visible {
+    outline: 2px solid var(--hy-accent);
+    outline-offset: -9px;
+  }
+  body.wp-admin #wpadminbar .quicklinks #wp-admin-bar-wp-logo > .ab-item {
+    justify-content: center;
+    padding: 0;
+    width: 56px;
+  }
+  body.wp-admin #wpadminbar #wp-admin-bar-wp-logo > .ab-item .ab-icon {
+    margin: 0;
+  }
+  body.wp-admin #wpadminbar .menupop .ab-sub-wrapper {
+    border-radius: 8px;
+  }
+  body.wp-admin #wpadminbar .quicklinks .menupop ul li .ab-item {
+    height: 32px;
+    line-height: 32px;
+    padding: 0 14px;
+  }
+  body.wp-admin .media-frame.mode-select .media-toolbar {
+    top: 48px;
+  }
+  body.wp-admin :is(.acf-headerbar, .acf-headerbar-field-editor) {
+    top: 48px;
+  }
+
+  /* Sidebar */
+  body.wp-admin :is(#wpcontent, #wpfooter) {
+    margin-left: var(--hy-menu);
+  }
+  body.wp-admin #adminmenumain:is(:hover, :has(:focus-visible)) {
+    --hy-menu: 216px;
+    --hy-label: 1;
+  }
+  body.wp-admin :is(#adminmenuback, #adminmenuwrap, #adminmenu),
+  body.wp-admin #adminmenu li.menu-top {
+    width: var(--hy-menu);
+  }
+  body.wp-admin #adminmenuback {
+    z-index: 9989;
+  }
+  body.wp-admin.folded #adminmenumain:is(:hover, :has(:focus-visible)) #adminmenuback {
+    box-shadow: inset -1px 0 var(--hy-line), 12px 0 32px rgba(0, 0, 0, 0.08);
+  }
+  body.wp-admin #adminmenu {
+    margin: 12px 0;
+  }
+  body.wp-admin #adminmenu li.menu-top {
+    min-height: 40px;
+  }
+  body.wp-admin #adminmenu li.menu-top > a.menu-top {
+    clip-path: inset(2px 8px round 8px);
+    height: 40px;
+    position: relative;
+  }
+  body.wp-admin #adminmenu li.menu-top > a.menu-top div.wp-menu-image {
+    float: none;
+    height: 40px;
+    left: 0;
+    position: absolute;
+    top: 0;
+    width: 56px;
+  }
+  body.wp-admin #adminmenu li.menu-top > a.menu-top div.wp-menu-image::before {
+    padding: 10px 0;
+  }
+  body.wp-admin #adminmenu div.wp-menu-image img {
+    padding-top: 10px;
+  }
+  body.wp-admin #adminmenu li.menu-top > a.menu-top .wp-menu-name {
+    left: auto;
+    line-height: 20px;
+    opacity: var(--hy-label);
+    overflow: hidden;
+    padding: 10px 12px 10px 52px;
+    position: static;
+    white-space: nowrap;
+  }
+  body.wp-admin #adminmenu li.wp-menu-separator {
+    height: 1px;
+    margin: 0 0 12px;
+    padding-top: 12px;
+  }
+  body.wp-admin #adminmenu li.menu-top > a.menu-top:focus-visible {
+    outline-offset: -10px;
+  }
+
+  /* Flyouts follow the sidebar's edge, whatever its width.
+     Core sets left from several focus/hover selectors, hence the !important. */
+  body.wp-admin #adminmenu li.wp-not-current-submenu > .wp-submenu,
+  body.wp-admin.folded #adminmenu li.menu-top > .wp-submenu {
+    left: calc(var(--hy-menu) - 4px) !important;
+    min-width: 184px;
+    padding: 8px 0;
+  }
+  body.wp-admin #adminmenu .wp-submenu li:not(.wp-submenu-head) > a {
+    padding: 7px 16px;
+  }
+  body.wp-admin #adminmenu .wp-submenu li.wp-submenu-head {
+    border: 0;
+    margin: 0;
+    padding: 6px 16px;
+  }
+  body.wp-admin:not(.folded) #adminmenu li.wp-has-current-submenu > .wp-submenu {
+    padding: 4px 0 10px;
+  }
+  body.wp-admin:not(.folded) #adminmenu li.wp-has-current-submenu > .wp-submenu li:not(.wp-submenu-head) > a {
+    padding-left: 52px;
+  }
+  body.wp-admin #collapse-button {
+    height: 40px;
+    width: 100%;
+  }
+  body.wp-admin #collapse-button .collapse-button-icon {
+    height: 40px;
+    width: 56px;
+  }
+  body.wp-admin #collapse-button .collapse-button-icon::after {
+    top: 10px;
+  }
+  body.wp-admin #collapse-button .collapse-button-label {
+    padding-left: 52px;
+    top: 11px;
+  }
+
+  /* Page */
+  body.wp-admin:not(.acf-admin-page) #wpcontent {
+    padding-left: 32px;
+  }
+  body.wp-admin:not(.acf-admin-page) .wrap {
+    margin: 20px 32px 0 0;
+  }
+  body.wp-admin:not(.acf-admin-page) #screen-meta-links {
+    margin-right: 32px;
+  }
+  body.wp-admin:not(.acf-admin-page) #wpfooter {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+  body.wp-admin .subsubsub {
+    margin: 12px 0 8px;
+  }
+  body.wp-admin .tablenav {
+    height: 36px;
+    margin: 12px 0;
+    padding-top: 0;
+  }
+  body.wp-admin .widefat :is(thead, tfoot) :is(th, td):not(.check-column, .sortable, .sorted),
+  body.wp-admin .widefat :is(thead, tfoot) th:is(.sortable, .sorted) > a {
+    padding-bottom: 11px;
+    padding-top: 11px;
+  }
+  body.wp-admin #wpbody-content .postbox .postbox-header .hndle {
+    padding: 13px 16px;
+  }
+  body.wp-admin #wpbody-content .postbox > .inside:not(.acf-fields) {
+    margin: 0;
+    padding: 14px 16px 16px;
+  }
+  body.wp-admin #wpbody-content .postbox > .inside > :is(.tagsdiv, .categorydiv, p:first-child),
+  body.wp-admin #wpbody-content .postbox .tagsdiv .jaxtag {
+    margin-top: 0;
+  }
+  body.wp-admin #wpbody-content #submitdiv > .inside:not(.acf-fields) {
+    padding: 0;
+  }
+  body.wp-admin .acf-fields > .acf-field {
+    padding: 18px 16px;
+  }
+}
+
+/* Between phone and desktop, core folds the sidebar by itself */
+@media screen and (min-width: 783px) and (max-width: 960px) {
+  body.wp-admin.auto-fold[class*="admin-color-"] {
+    --hy-menu: 56px;
+    --hy-label: 0;
+  }
+  body.wp-admin.auto-fold #adminmenu li.menu-top > .wp-submenu {
+    left: calc(var(--hy-menu) - 4px) !important;
+  }
+  body.wp-admin.auto-fold:not(.folded) #adminmenu li.wp-has-current-submenu > .wp-submenu li:not(.wp-submenu-head) > a {
+    padding-left: 16px;
+  }
+}
+
+/* Open the rail after a short pause so passing over it does nothing; close promptly */
+@media (min-width: 783px) and (prefers-reduced-motion: no-preference) {
+  body.wp-admin :is(#adminmenuback, #adminmenuwrap, #adminmenu),
+  body.wp-admin #adminmenu li.menu-top {
+    transition: width 0.14s cubic-bezier(0.2, 0, 0, 1);
+  }
+  body.wp-admin #adminmenu li.menu-top > a.menu-top .wp-menu-name {
+    transition: opacity 0.1s ease-out;
+  }
+  body.wp-admin #adminmenumain:hover :is(#adminmenuback, #adminmenuwrap, #adminmenu),
+  body.wp-admin #adminmenumain:hover #adminmenu li.menu-top {
+    transition: width 0.18s cubic-bezier(0.2, 0, 0, 1) 0.08s;
+  }
+  body.wp-admin #adminmenumain:hover #adminmenu li.menu-top > a.menu-top .wp-menu-name {
+    transition: opacity 0.14s ease-out 0.12s;
+  }
+}
