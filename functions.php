@@ -116,6 +116,38 @@ function hypatia_scripts() {
 add_action( 'wp_enqueue_scripts', 'hypatia_scripts' );
 
 /**
+ * Speculative loading: prerender on hover/pointer intent (moderate).
+ *
+ * Core defaults to prefetch + conservative (only as the click starts), which
+ * still leaves a long frozen gap under cross-document view transitions when
+ * HTML TTFB is ~250–500ms. Prerender + moderate usually finishes the next
+ * page before the click, so the transition can start immediately.
+ *
+ * Safe on this site: no analytics that must wait for real navigation; theme
+ * JS is fine to run in a prerender.
+ */
+function hypatia_speculation_rules_configuration( $config ) {
+	if ( is_array( $config ) ) {
+		$config['mode']      = 'prerender';
+		$config['eagerness'] = 'moderate';
+	}
+	return $config;
+}
+add_filter( 'wp_speculation_rules_configuration', 'hypatia_speculation_rules_configuration' );
+
+/**
+ * Do not prerender/prefetch the full book list (very large HTML) or feeds.
+ */
+function hypatia_speculation_rules_exclude_paths( $paths ) {
+	$paths[] = '/books/all';
+	$paths[] = '/books/all/';
+	$paths[] = '/feed/*';
+	$paths[] = '/comments/feed/*';
+	return $paths;
+}
+add_filter( 'wp_speculation_rules_href_exclude_paths', 'hypatia_speculation_rules_exclude_paths' );
+
+/**
  * Load Google Fonts asynchronously so they don't block render.
  * Registered at the top level: adding a wp_head priority-1 callback from inside
  * wp_enqueue_scripts (which itself runs at wp_head priority 1) never fires.
