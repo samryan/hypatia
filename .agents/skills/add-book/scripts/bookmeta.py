@@ -187,6 +187,14 @@ def lookup(title: str, author: Optional[str], isbn: Optional[str],
     return {"works": works}
 
 
+def author_names(credit: str) -> List[str]:
+    """Split "A and B" or "A, B & C" into people. A lone comma ("King, Jr.") isn't a list."""
+    parts = re.split(r"\s+(?:and|&)\s+|;\s*", credit or "")
+    if len(parts) > 1:
+        parts = [p for part in parts for p in re.split(r",\s*(?!(?:Jr|Sr|I{2,3}|IV)\b)", part)]
+    return [p.strip() for p in parts if p.strip()]
+
+
 def build_book(work: dict, rating: Optional[int], date_read: str, tags: list, vocab: list,
                isbn13: Optional[str], edition_hint: Optional[str],
                bookshop_url: Optional[str]) -> dict:
@@ -194,7 +202,8 @@ def build_book(work: dict, rating: Optional[int], date_read: str, tags: list, vo
     year = ymd[:4]
     by_lower = {v.lower(): v for v in vocab}
     names, seen = [], set()
-    for t in [work["author"], "list-" + year] + list(tags):
+    authors = author_names(work["author"])
+    for t in authors + ["list-" + year] + list(tags):
         if not t or t.lower() in seen:
             continue
         seen.add(t.lower())
@@ -202,8 +211,8 @@ def build_book(work: dict, rating: Optional[int], date_read: str, tags: list, vo
     tag_objs = []
     for t in names:
         existing = t.lower() in by_lower
-        # The year list is the site's own convention: always ticked, even the first book of a year.
-        checked = existing or t == "list-" + year
+        # Author and year-list tags are the site's own convention: ticked even when new.
+        checked = existing or t in authors or t == "list-" + year
         tag_objs.append({"name": by_lower.get(t.lower(), t), "existing": existing, "checked": checked})
     editions = work.get("editions", [])
     notes = []

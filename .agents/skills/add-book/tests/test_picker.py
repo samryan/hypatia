@@ -1,4 +1,4 @@
-import json, tempfile, threading, time, unittest, urllib.error, urllib.request
+import contextlib, io, json, tempfile, threading, time, unittest, urllib.error, urllib.request
 from pathlib import Path
 from PIL import Image
 import _path  # noqa: F401
@@ -119,6 +119,23 @@ class TestPickerServer(ServerCase):
             self.assertEqual(e.exception.code, 400)
             self.post(base, self.valid(publish=True)); t.join(5)
             self.assertIs(json.loads((Path(d) / "choice.json").read_text())["publish"], True)
+
+    def test_chat_submit_publishes_unless_draft(self):
+        for draft, book, want in [(False, BOOK, True), (True, BOOK, False),
+                                  (False, dict(BOOK, publish=False), False)]:
+            with tempfile.TemporaryDirectory() as d:
+                base, t, _ = self.start(d)
+                (Path(d) / "book.json").write_text(json.dumps(book))
+                (Path(d) / "picker.json").write_text(json.dumps({"local_url": base + "/"}))
+                with contextlib.redirect_stdout(io.StringIO()):
+                    picker.main(["submit", "--work", d, "--candidate", "1"] + (["--draft"] if draft else []))
+                t.join(5)
+                self.assertIs(json.loads((Path(d) / "choice.json").read_text())["publish"], want)
+
+    def test_page_publishes_by_default(self):
+        page = (picker.HERE / "page.html").read_text()
+        self.assertIn('id="publish" checked', page)
+        self.assertIn("data.book.publish !== false", page)  # an unticked box survives "None of these"
 
     def test_more_action(self):
         with tempfile.TemporaryDirectory() as d:

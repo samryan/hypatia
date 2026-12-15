@@ -156,8 +156,19 @@ class TestBuildBook(unittest.TestCase):
         self.assertNotIn("science fiction", names)
         self.assertFalse(names["robots"]["checked"])
         self.assertFalse(names["Annalee Newitz"]["existing"])
-        self.assertFalse(names["Annalee Newitz"]["checked"])
+        self.assertTrue(names["Annalee Newitz"]["checked"])  # the author is ticked even when new
         self.assertIn("No Bookshop link found: paste one below", b["notes"])
+
+    def test_each_author_gets_a_ticked_tag(self):
+        for credit, want in [("Kareem Abdul-Jabbar and Anna Waterhouse", ["Kareem Abdul-Jabbar", "Anna Waterhouse"]),
+                             ("A. One, B. Two & C. Three", ["A. One", "B. Two", "C. Three"]),
+                             ("Martin Luther King, Jr.", ["Martin Luther King, Jr."]),
+                             ("Alexandra Anderson", ["Alexandra Anderson"])]:
+            b = build_book(dict(WORK, author=credit), 3, "2026-01-02", [], vocab=["list-2026"], isbn13=None,
+                           edition_hint=None, bookshop_url=None)
+            self.assertEqual(b["author"], credit)
+            self.assertEqual([(t["name"], t["checked"]) for t in b["tags"]],
+                             [(n, True) for n in want] + [("list-2026", True)])
 
     def test_new_year_list_tag_starts_ticked(self):
         b = build_book(WORK, 3, "2027-01-02", [], vocab=["list-2026"], isbn13=None,

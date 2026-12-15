@@ -63,7 +63,7 @@
 <main id="app"><p class="sub">Loading…</p></main>
 <div class="bar" id="bar" hidden>
   <span class="err" id="err"></span>
-  <label class="pub"><input type="checkbox" id="publish"> Publish</label>
+  <label class="pub"><input type="checkbox" id="publish" checked> Publish</label>
   <button type="button" id="more">None of these</button>
   <button type="button" id="nocover">Create without cover</button>
   <button type="button" class="primary" id="create" disabled>Create draft</button>
@@ -110,7 +110,7 @@ function render() {
           <div class="final" id="final"></div>
         </div>
       </div>`
-    : `<div class="empty">No high-res cover found. The draft will have no cover.</div>`}
+    : `<div class="empty">No high-res cover found. The post will have no cover.</div>`}
     <h2>Details</h2>
     <form id="f" autocomplete="off">
       <label>Title</label><input type="text" name="title" value="${esc(b.title)}">
@@ -137,6 +137,7 @@ function render() {
   $('#addtag').onclick = addTag;
   $('#f').date.onchange = syncListTag;
   $('#newtag').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } };
+  $('#publish').checked = data.book.publish !== false;
   $('#bar').hidden = false;
   updateButtons();
 }
@@ -207,6 +208,7 @@ function collect(action, noCover) {
   const f = $('#f'), b = Object.assign({}, data.book);
   b.title = f.title.value.trim(); b.slug = f.slug.value.trim(); b.author = f.author.value.trim();
   b.bookshop_url = f.bookshop_url.value.trim();
+  b.publish = $('#publish').checked;  // remembered if Sam asks for more covers
   b.rating = f.rating.value ? +f.rating.value : null;
   const d = f.date.value.replaceAll('-', '');
   b.date_read = d; b.year_read = d.slice(0, 4);

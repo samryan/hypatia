@@ -6,17 +6,18 @@ description: Add a book Sam has read to samryan.net as a draft or published post
 # Add a book to samryan.net
 
 Turn something like "Automatic Noodle, 3 stars, finished Jan 23" into a `books` post on
-production: a draft, or published if Sam ticks **Publish** on the review page. Sam picks the
+production: published, or a draft if Sam unticks **Publish** on the review page. Sam picks the
 cover and checks every detail on that page before anything is written.
 
 ## Rules
 
 - **Sam decides.** Nothing is written to production until Sam presses **Create draft** or
   **Publish** on the review page (or picks a number in chat), and then only through
-  `prod.py create`. Publish only when the choice has `"publish": true` or Sam says "publish"
-  in chat; otherwise it's a draft.
+  `prod.py create`. **Publish** starts ticked; the post is a draft if Sam unticks it or says
+  "draft" in chat. `create` follows the choice's `"publish"` value.
 - Never run `sync.sh`, and never edit production any other way.
-- New tags are created only if Sam ticks them on the review page.
+- New tags are created only if they're still ticked when Sam submits the review page. The
+  author's tag starts ticked even when it's new; other new tags start unticked.
 - Never upscale a cover. If there's no cover at least 600px wide, the draft gets no cover,
   and you tell Sam so.
 - Bookshop blocks automated requests: don't scrape it, and don't disguise requests to get past it.
@@ -60,7 +61,8 @@ cover losslessly. It's skipped quietly if mozjpeg is missing.
    `historical fiction`, `graphic novel`, `poetry`, `stories`, `design`, `philosophy`,
    `politics`, `music`, `business`, `journalism`, plus a setting when it matters ("San
    Francisco"). Prefer vocabulary spellings (`science fiction`, never `sci-fi`). Novels get
-   both `fiction` and `novel`. The author tag and `list-<year read>` are added for you.
+   both `fiction` and `novel`. The author tag (one per author) and `list-<year read>` are
+   added for you.
 
 5. **Bookshop link.** If you have a web search tool, search for
    `bookshop.org <title> <author>` and take a `https://bookshop.org/p/books/…` result for
@@ -74,7 +76,8 @@ cover losslessly. It's skipped quietly if mozjpeg is missing.
        [--bookshop-url <url>] --out $W/book.json
    ```
 
-7. **Covers.** `$PY $S/covers.py gather --book $W/book.json --out $W`
+7. **Covers.** `$PY $S/covers.py gather --book $W/book.json --out $W`. It tries Amazon,
+   Google Books, Open Library and the US Apple Books store.
 
 8. **Review page.** `$PY $S/picker.py start --work $W`. Give Sam both printed links
    (Mac and phone). Then wait: `$PY $S/picker.py wait --work $W`. Exit 2 means Sam hasn't
@@ -83,7 +86,7 @@ cover losslessly. It's skipped quietly if mozjpeg is missing.
    stopped without a choice: ask Sam whether to start it again.
    - Sam can also choose **Create without cover** there: the choice then has `"candidate": null`.
    - If Sam replies in chat with a number instead, run `$PY $S/picker.py submit --work $W --candidate <n>`.
-     If they also say to publish, add `--publish` to the `create` command in step 10.
+     It will be published; add `--draft` if they ask for a draft.
    - If the choice has `"action": "more"`, look for more covers of this edition with your web
      tools (publisher's page, author's site, retailer images). Then run
      `$PY $S/covers.py gather --book $W/book.json --out $W --more --url <img-url> [--url …]`

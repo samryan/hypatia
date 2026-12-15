@@ -7,11 +7,15 @@ Writes WORKDIR/candidates.json and WORKDIR/c<N>.jpg (best first).
 """
 import argparse
 import io
+import json
+import re
 import sys
+import unicodedata
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 from PIL import Image, ImageChops
 
@@ -70,6 +74,12 @@ def _hamming(a: int, b: int) -> int:
     return bin(a ^ b).count("1")
 
 
+def _rank(meta: dict) -> tuple:
+    """Sort key: Sam's edition, then US printings, then unknown, then foreign."""
+    ed = meta.get("edition") or {}
+    return (not ed.get("match", False), {"us": 0, "other": 2}.get(ed.get("country"), 1))
+
+
 def process(raw: List[Tuple[bytes, dict]], out_dir: Path, min_width: int = 600) -> List[dict]:
     kept = []  # (img, meta, hash)
     for data, meta in raw:
@@ -85,16 +95,12 @@ def process(raw: List[Tuple[bytes, dict]], out_dir: Path, min_width: int = 600) 
         h = ahash(img)
         dup = next((k for k in kept if _hamming(k[2], h) <= 6), None)
         if dup is not None:
-            if img.size[0] > dup[0].size[0]:
+            # Same design: take the better edition (blurbs differ between US and UK), then the larger.
+            if (_rank(meta), -img.size[0]) < (_rank(dup[1]), -dup[0].size[0]):
                 kept[kept.index(dup)] = (img, meta, h)
             continue
         kept.append((img, meta, h))
-    rank = {"us": 0, None: 1, "other": 2}
-
-    def order(k):
-        ed = k[1].get("edition") or {}
-        return (not ed.get("match", False), rank.get(ed.get("country"), 1), -k[0].size[0])
-    kept.sort(key=order)
+    kept.sort(key=lambda k: (_rank(k[1]), -k[0].size[0]))
     for old in out_dir.glob("c*.jpg"):
         old.unlink()
     out = []
@@ -144,10 +150,47 @@ def _fetch(url: str) -> Optional[bytes]:
         return None
 
 
+def _norm(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", text or "").casefold() if c.isalnum())
+
+
+def _main_title(title: str) -> str:
+    return _norm(re.split(r"[:(]", title or "", maxsplit=1)[0])
+
+
+def apple_urls(book: dict, fetch: Callable[[str], Optional[bytes]] = _fetch) -> List[Tuple[str, dict]]:
+    """Covers from the US Apple Books store (public search API). It has large images of new
+    books, whose 979 ISBNs the Amazon image URLs can't look up."""
+    title = re.split(r"[:(]", book.get("title") or "", maxsplit=1)[0].strip()
+    author = re.split(r"\s+(?:and|&)\s+|[,;]", book.get("author") or "")[0].strip()
+    surname = _norm(author.split()[-1]) if author else ""
+    if not _norm(title) or not surname:
+        return []
+    data = fetch("https://itunes.apple.com/search?" + urllib.parse.urlencode(
+        {"term": "%s %s" % (title, author), "entity": "ebook", "country": "US", "limit": 10}))
+    try:
+        results = json.loads(data or b"{}").get("results", [])
+    except (ValueError, AttributeError):
+        return []
+    urls = []
+    for r in results:
+        art = r.get("artworkUrl100") or ""
+        if (_main_title(r.get("trackName")) != _norm(title) or surname not in _norm(r.get("artistName"))
+                or not re.match(r"https://[a-z0-9-]+\.mzstatic\.com/", art)):
+            continue
+        m = re.search(r"/(97[89]\d{10})\b[^/]*/[^/]+$", art)  # the file is usually named after the ISBN
+        isbn = m.group(1) if m else None
+        ed = next((e for e in book.get("editions", []) if isbn and e.get("isbn13") == isbn), None)
+        ed = ed or {"isbn13": isbn, "publisher": None, "year": None, "format": "Ebook",
+                    "country": "us", "match": False}
+        urls.append((re.sub(r"/[^/]+$", "/1600x2400bb.jpg", art), {"source": "apple", "edition": ed}))
+    return urls[:3]
+
+
 def gather(book: dict, out_dir: Path, extra_urls: List[str], more: bool) -> Tuple[List[dict], int]:
     pairs = [(u, {"source": "web", "edition": None}) for u in extra_urls]
     if not more:
-        pairs = source_urls(book) + pairs
+        pairs = source_urls(book) + apple_urls(book) + pairs
     with ThreadPoolExecutor(max_workers=8) as ex:
         datas = list(ex.map(_fetch, [u for u, _ in pairs]))
     raw = [(d, m) for d, (_, m) in zip(datas, pairs) if d]

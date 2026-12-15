@@ -5,6 +5,7 @@
   picker.py wait   --work DIR [--timeout 100]    exit 0 + print choice.json when Sam submits;
                                                  2 = still waiting (run again); 3 = page stopped
   picker.py submit --work DIR --candidate N      Sam typed a number instead of tapping
+                  [--draft]                      (publishes unless --draft)
   picker.py stop   --work DIR                    stop the page and remove its Tailscale route
   picker.py serve  --work DIR [--no-tailscale]   foreground server (what `start` runs)
 
@@ -308,11 +309,12 @@ def cmd_stop(work: Path) -> int:
     return 0
 
 
-def cmd_submit(work: Path, candidate: int) -> int:
+def cmd_submit(work: Path, candidate: int, draft: bool = False) -> int:
     info = read_json(work / "picker.json")
+    book = read_json(work / "book.json")
     payload = {"action": "create", "candidate": candidate,
                "crop": {"top": 0, "right": 0, "bottom": 0, "left": 0},
-               "book": read_json(work / "book.json")}
+               "book": book, "publish": not draft and book.get("publish") is not False}
     req = urllib.request.Request(info["local_url"] + "submit", data=json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=10) as r:
@@ -327,6 +329,7 @@ def main(argv=None):
     ap.add_argument("--no-tailscale", action="store_true")
     ap.add_argument("--timeout", type=float, default=100)
     ap.add_argument("--candidate", type=int)
+    ap.add_argument("--draft", action="store_true", help="submit: leave the post as a draft")
     a = ap.parse_args(argv)
     work = Path(a.work)
     if a.cmd == "serve":
@@ -339,7 +342,7 @@ def main(argv=None):
         return cmd_stop(work)
     if a.candidate is None:
         ap.error("submit needs --candidate")
-    return cmd_submit(work, a.candidate)
+    return cmd_submit(work, a.candidate, a.draft)
 
 
 if __name__ == "__main__":

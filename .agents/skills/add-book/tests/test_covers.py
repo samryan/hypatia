@@ -1,8 +1,8 @@
-import io, tempfile, unittest
+import io, json, tempfile, unittest
 from pathlib import Path
 from PIL import Image, ImageDraw
 import _path  # noqa: F401
-from covers import trim_borders, process, source_urls, isbn13_to_10
+from covers import apple_urls, trim_borders, process, source_urls, isbn13_to_10
 
 
 def jpg(img):
@@ -100,6 +100,63 @@ class TestRankCountry(unittest.TestCase):
                    (jpg(art(900, 1300, 6)), {"source": "c", "edition": {"match": False, "country": None}})]
             out = process(raw, Path(d))
             self.assertEqual([c["edition"]["country"] for c in out], ["us", None, "other"])
+
+
+    def test_same_design_prefers_us_over_wider_uk(self):
+        with tempfile.TemporaryDirectory() as d:
+            img = art(1600, 2400, 4)
+            raw = [(jpg(img), {"source": "amazon", "edition": {"match": False, "country": "other"}}),
+                   (jpg(img.resize((800, 1200))), {"source": "apple", "edition": {"match": False, "country": "us"}})]
+            out = process(raw, Path(d))
+            self.assertEqual([(c["source"], c["width"]) for c in out], [("apple", 800)])
+
+
+ART = "https://is1-ssl.mzstatic.com/image/thumb/Pub/v4/aa/%s.jpg/100x100bb.jpg"
+
+
+class TestApple(unittest.TestCase):
+    BOOK = {"title": "The Taper Man", "author": "Nick Harkaway", "editions": []}
+
+    def find(self, results, book=None):
+        self.urls = []
+        return apple_urls(book or self.BOOK,
+                          lambda u: self.urls.append(u) or json.dumps({"results": results}).encode())
+
+    def test_finds_large_us_cover(self):
+        out = self.find([{"trackName": "The Taper Man", "artistName": "Nick Harkaway",
+                          "artworkUrl100": ART % "9798217061884"}])
+        self.assertIn("country=US", self.urls[0])
+        self.assertIn("entity=ebook", self.urls[0])
+        self.assertEqual(out[0][0], ART.replace("100x100bb", "1600x2400bb") % "9798217061884")
+        self.assertEqual(out[0][1]["source"], "apple")
+        ed = out[0][1]["edition"]
+        self.assertEqual((ed["isbn13"], ed["country"], ed["format"]), ("9798217061884", "us", "Ebook"))
+
+    def test_ignores_other_books_and_authors(self):
+        out = self.find([{"trackName": "Summary of The Taper Man", "artistName": "Nick Harkaway", "artworkUrl100": ART % "a"},
+                         {"trackName": "The Taper Man", "artistName": "Someone Else", "artworkUrl100": ART % "b"},
+                         {"trackName": "The Taper Man", "artistName": "Nick Harkaway"},
+                         {"trackName": "The Taper Man", "artistName": "Nick Harkaway",
+                          "artworkUrl100": "https://evil.example/100x100bb.jpg"}])
+        self.assertEqual(out, [])
+
+    def test_subtitle_and_volume_still_match(self):
+        book = {"title": "Beetle Moses: A Comics Menagerie", "author": "Harris Fishman", "editions": []}
+        self.assertEqual(len(self.find([{"trackName": "Beetle Moses", "artistName": "Harris Fishman",
+                                         "artworkUrl100": ART % "x"}], book)), 1)
+        book = {"title": "H.M.S. Surprise", "author": "Patrick O'Brian", "editions": []}
+        self.assertEqual(len(self.find([{"trackName": "H.M.S. Surprise (Vol. Book 3)", "artistName": "Patrick O\u2019Brian",
+                                         "artworkUrl100": ART % "x"}], book)), 1)
+
+    def test_matching_edition_keeps_its_details(self):
+        ed = {"isbn13": "9798217061884", "publisher": "Viking", "match": True, "country": "us"}
+        out = self.find([{"trackName": "The Taper Man", "artistName": "Nick Harkaway",
+                          "artworkUrl100": ART % "9798217061884.d"}], dict(self.BOOK, editions=[ed]))
+        self.assertEqual(out[0][1]["edition"], ed)
+
+    def test_apple_down_is_not_fatal(self):
+        self.assertEqual(apple_urls(self.BOOK, lambda u: None), [])
+        self.assertEqual(apple_urls(self.BOOK, lambda u: b"<html>busy"), [])
 
 
 class TestSources(unittest.TestCase):
