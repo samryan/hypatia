@@ -35,6 +35,9 @@ Production is reached with `ssh nfsn` (key auth). The review page needs the Tail
 Optional: with mozjpeg installed (`brew install mozjpeg`), `prepare.py` also re-packs the
 cover losslessly. It's skipped quietly if mozjpeg is missing.
 
+Optional: to keep a local copy of every cover, copy `.env.example` to `.env` and set
+`COVERS_DIR`. `.env` is git-ignored: never commit it or put the folder's path in a tracked file.
+
 ## Workflow
 
 1. **Parse the request.** Get the title, rating (1–5) and date finished (`YYYY-MM-DD`; a
@@ -102,7 +105,9 @@ cover losslessly. It's skipped quietly if mozjpeg is missing.
     It reads `"publish"` from the choice: the post is built as a draft and published as the last
     step, then the page cache is cleared so it shows on the home and books pages. It prints
     `post_id`, `attachment_id`, `status`, `edit_url`, and when published `url` and
-    `cache_cleared`. If `cache_cleared` is false, run `$PY $S/prod.py clear-cache` once; if that
+    `cache_cleared`. With a cover it also prints `local_copy`, the copy saved in `COVERS_DIR`
+    (null if that isn't set). If there's a `local_copy_error`, the post is fine: fix the cause and run
+    `$PY $S/archive.py --image "$IMG" --title "<title>"`. If `cache_cleared` is false, run `$PY $S/prod.py clear-cache` once; if that
     fails too, tell Sam to use "Delete Cache" in wp-admin. Exit 3 means a partial create: report
     exactly what was created (post ID, attachment ID) and the error, and stop. **Any** failure
     once `create` has started: don't retry until Sam has checked wp-admin for a new draft, or
@@ -110,7 +115,7 @@ cover losslessly. It's skipped quietly if mozjpeg is missing.
 
 11. **Report** to Sam in a few lines: title, author, rating, date read, tags (mark which are
     new), Bookshop link (or "none"), cover (or "**no cover: no high-res one found, you'll
-    need to add one**"), whether it's a draft or published, and the edit link (plus the
+    need to add one**"), whether the local copy was saved, whether it's a draft or published, and the edit link (plus the
     public link when published).
 
 ## If something goes wrong

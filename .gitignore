@@ -6,3 +6,4 @@ node_modules/**
 fonts
 fonts/**
 .claude/settings.local.json
+.env

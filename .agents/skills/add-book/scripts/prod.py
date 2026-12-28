@@ -19,6 +19,7 @@ import urllib.request
 from pathlib import Path
 from typing import Callable, List, Optional
 
+import archive
 from common import read_json
 
 HOST = "nfsn"
@@ -181,6 +182,17 @@ def create_draft(book: dict, image: Optional[Path], runner: Callable = subproces
     return result
 
 
+def keep_local_copy(image: Path, title: str) -> dict:
+    """Copy the cover to Sam's covers folder. The post already exists, so this never raises."""
+    try:
+        folder = archive.covers_dir()
+        if folder is None:
+            return {"local_copy": None}
+        return {"local_copy": str(archive.save_cover(image, title, folder))}
+    except Exception as e:
+        return {"local_copy": None, "local_copy_error": str(e)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -215,6 +227,8 @@ def main(argv=None):
     except PartialCreate as e:
         print(json.dumps({"partial": True, "created": e.created, "error": str(e.cause)}, indent=2))
         return 3
+    if image and not a.dry_run:
+        result.update(keep_local_copy(image, book["title"]))
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
 
