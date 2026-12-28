@@ -2731,6 +2731,12 @@ html {
   }
 }
 
+/* Dark mode - inside of the spine at the bottom of the 3D book, which is
+   too dark to see against the page background otherwise */
+[data-theme="dark"] .book-detail-header .pages:after {
+  border-color: #8c8c85 #8c8c85 transparent transparent;
+}
+
 /* Dark mode button styles */
 [data-theme="dark"] {
   .btn {
