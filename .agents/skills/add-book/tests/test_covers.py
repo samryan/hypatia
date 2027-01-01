@@ -110,6 +110,31 @@ class TestRankCountry(unittest.TestCase):
             out = process(raw, Path(d))
             self.assertEqual([(c["source"], c["width"]) for c in out], [("apple", 800)])
 
+    def same_design(self, *metas):
+        """process() on one design at the given (width, source, edition) sizes."""
+        img = art(1600, 2400, 4)
+        with tempfile.TemporaryDirectory() as d:
+            out = process([(jpg(img.resize((w, w * 3 // 2))), {"source": s, "edition": e}) for w, s, e in metas], Path(d))
+            return [(c["id"], c["source"], c["width"]) for c in out]
+
+    def test_same_design_also_shows_much_larger_copy(self):
+        mine = (1000, "amazon", {"match": True, "country": "us"})
+        ebook = (1558, "apple", {"match": False, "country": "us"})
+        want = [(1, "amazon", 1000), (2, "apple", 1558)]
+        self.assertEqual(self.same_design(mine, ebook), want)
+        self.assertEqual(self.same_design(ebook, mine), want)
+        self.assertEqual(self.same_design(mine, (1558, "web", None)), [(1, "amazon", 1000), (2, "web", 1558)])
+
+    def test_same_design_shows_at_most_two(self):
+        self.assertEqual(self.same_design((700, "a", {"match": True}), (1000, "b", None), (1500, "c", None),
+                                          (1400, "d", None)), [(1, "a", 700), (2, "c", 1500)])
+
+    def test_same_design_hides_slightly_larger_or_foreign_copy(self):
+        mine = (1000, "amazon", {"match": True, "country": "us"})
+        self.assertEqual(self.same_design(mine, (1100, "apple", None)), [(1, "amazon", 1000)])
+        self.assertEqual(self.same_design(mine, (1600, "apple", {"match": False, "country": "other"})),
+                         [(1, "amazon", 1000)])
+
 
 ART = "https://is1-ssl.mzstatic.com/image/thumb/Pub/v4/aa/%s.jpg/100x100bb.jpg"
 
@@ -147,6 +172,15 @@ class TestApple(unittest.TestCase):
         book = {"title": "H.M.S. Surprise", "author": "Patrick O'Brian", "editions": []}
         self.assertEqual(len(self.find([{"trackName": "H.M.S. Surprise (Vol. Book 3)", "artistName": "Patrick O\u2019Brian",
                                          "artworkUrl100": ART % "x"}], book)), 1)
+
+    def test_right_volume_of_a_series_comes_first(self):
+        vols = [{"trackName": "On Volume (Book %s)%s" % (v, x), "artistName": "Solvej Balle", "artworkUrl100": ART % v}
+                for v, x in [("IV", ""), ("V", ""), ("III", ""), ("II", ""), ("I", ": Shortlisted for a Prize")]]
+        for v in ("I", "II"):
+            book = {"title": "On Volume (Book %s)" % v, "author": "Solvej Balle", "editions": []}
+            out = self.find(vols, book)
+            self.assertEqual(len(out), 3)
+            self.assertIn("/%s.jpg/" % v, out[0][0])
 
     def test_matching_edition_keeps_its_details(self):
         ed = {"isbn13": "9798217061884", "publisher": "Viking", "match": True, "country": "us"}

@@ -80,7 +80,9 @@ Optional: to keep a local copy of every cover, copy `.env.example` to `.env` and
    ```
 
 7. **Covers.** `$PY $S/covers.py gather --book $W/book.json --out $W`. It tries Amazon,
-   Google Books, Open Library and the US Apple Books store.
+   Google Books, Open Library and the US Apple Books store. The same design can appear twice, as
+   Sam's edition and as a much larger copy. Look at the images before giving Sam the links, and
+   say which are flawed (grid lines, broken lettering) or belong to another volume of a series.
 
 8. **Review page.** `$PY $S/picker.py start --work $W`. Give Sam both printed links
    (Mac and phone). Then wait: `$PY $S/picker.py wait --work $W`. Exit 2 means Sam hasn't

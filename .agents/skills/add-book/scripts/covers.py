@@ -26,6 +26,7 @@ MAX_EDITIONS = 10
 MAX_SIDE_TRIM = 0.12  # never trim more than this fraction from any one side
 
 
+LARGER = 1.25         # show a second copy of a design when it is at least this much wider
 EDGE_FILL = 0.6       # a trimmed side must end at a line that is mostly non-background
 
 
@@ -80,8 +81,17 @@ def _rank(meta: dict) -> tuple:
     return (not ed.get("match", False), {"us": 0, "other": 2}.get(ed.get("country"), 1))
 
 
+def _pick(copies: list) -> list:
+    """The copies of one design worth showing: the best edition (blurbs differ between US and UK),
+    plus a much larger one if there is one, since the best edition's image can be a flawed scan."""
+    best = min(copies, key=lambda k: (_rank(k[1]), -k[0].size[0]))
+    larger = [k for k in copies if k[0].size[0] >= LARGER * best[0].size[0]
+              and (k[1].get("edition") or {}).get("country") != "other"]
+    return [best] + ([max(larger, key=lambda k: k[0].size[0])] if larger else [])
+
+
 def process(raw: List[Tuple[bytes, dict]], out_dir: Path, min_width: int = 600) -> List[dict]:
-    kept = []  # (img, meta, hash)
+    designs = []  # one list per cover design, of (img, meta, hash)
     for data, meta in raw:
         try:
             img = Image.open(io.BytesIO(data))
@@ -93,13 +103,12 @@ def process(raw: List[Tuple[bytes, dict]], out_dir: Path, min_width: int = 600) 
         if img.size[0] < min_width:
             continue
         h = ahash(img)
-        dup = next((k for k in kept if _hamming(k[2], h) <= 6), None)
-        if dup is not None:
-            # Same design: take the better edition (blurbs differ between US and UK), then the larger.
-            if (_rank(meta), -img.size[0]) < (_rank(dup[1]), -dup[0].size[0]):
-                kept[kept.index(dup)] = (img, meta, h)
-            continue
-        kept.append((img, meta, h))
+        design = next((d for d in designs if _hamming(d[0][2], h) <= 6), None)
+        if design is None:
+            designs.append([(img, meta, h)])
+        else:
+            design.append((img, meta, h))
+    kept = [k for d in designs for k in _pick(d)]
     kept.sort(key=lambda k: (_rank(k[1]), -k[0].size[0]))
     for old in out_dir.glob("c*.jpg"):
         old.unlink()
@@ -158,6 +167,10 @@ def _main_title(title: str) -> str:
     return _norm(re.split(r"[:(]", title or "", maxsplit=1)[0])
 
 
+def _title_words(title: str) -> List[str]:
+    return re.findall(r"[^\W_]+", (title or "").casefold())
+
+
 def apple_urls(book: dict, fetch: Callable[[str], Optional[bytes]] = _fetch) -> List[Tuple[str, dict]]:
     """Covers from the US Apple Books store (public search API). It has large images of new
     books, whose 979 ISBNs the Amazon image URLs can't look up."""
@@ -172,6 +185,9 @@ def apple_urls(book: dict, fetch: Callable[[str], Optional[bytes]] = _fetch) -> 
         results = json.loads(data or b"{}").get("results", [])
     except (ValueError, AttributeError):
         return []
+    # A series shares its main title, so put the volume with this exact title first ("Book I" isn't "Book II").
+    want = _title_words(book["title"])
+    results.sort(key=lambda r: _title_words(r.get("trackName"))[:len(want)] != want)
     urls = []
     for r in results:
         art = r.get("artworkUrl100") or ""
